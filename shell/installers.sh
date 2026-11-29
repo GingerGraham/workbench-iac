@@ -19,6 +19,19 @@
 # shell/terraform.sh's interactive get-latest-terraform-version, which is
 # not guaranteed to be loaded in that process.
 
+# _iac_brew_missing — the stop message for a macOS install
+# that needs Homebrew. `wb tools install brew` comes from workbench-distro
+# (workbench-core D134), so it is named only on a host that has it; anywhere
+# else the message links Homebrew. workbench_tools_lookup is core's own tool
+# registry lookup, and is absent when this file is sourced outside `wb tools`.
+_iac_brew_missing() {
+    if command -v workbench_tools_lookup &>/dev/null && workbench_tools_lookup brew &>/dev/null; then
+        log_error "brew is required on macOS. Install it with: wb tools install brew"
+    else
+        log_error "brew is required on macOS. Install Homebrew from https://brew.sh, then run this again."
+    fi
+}
+
 _iac_latest_terraform_version() {
     curl -fsS https://checkpoint-api.hashicorp.com/v1/check/terraform \
         | tr -d '\r' \
@@ -597,7 +610,7 @@ install-tenv() {
     command -v curl &>/dev/null || { log_error "curl is required"; return 1; }
 
     if [[ "${WORKBENCH_OS}" == "Mac" ]]; then
-        command -v brew &>/dev/null || { log_error "brew is required on macOS"; return 1; }
+        command -v brew &>/dev/null || { _iac_brew_missing; return 1; }
         if brew list tenv &>/dev/null; then brew upgrade tenv; else brew install tenv; fi
         return $?
     fi
@@ -738,7 +751,7 @@ _tflint-install-mac() {
         | grep '"tag_name":' | sed -E 's/.+"v([^"]+)".+/\1/')"
     [[ -z "${ver}" ]] && { log_error "Could not determine TFLint version"; return 1; }
 
-    command -v brew &>/dev/null || { log_error "brew required on macOS"; return 1; }
+    command -v brew &>/dev/null || { _iac_brew_missing; return 1; }
     if command -v tflint &>/dev/null; then
         brew upgrade tflint
     else
