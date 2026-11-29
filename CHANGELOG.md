@@ -4,6 +4,13 @@ All notable changes to `workbench-iac` are documented here.
 
 ## [Unreleased]
 
+### Changed
+
+- **`wb tools install tenv` and `wb tools install tflint` on a Mac without Homebrew now say how to get it.**
+  The stops used to read only "brew is required on macOS" (tflint: "brew
+  required on macOS"). On a host that has workbench-distro they now name
+  `wb tools install brew`; anywhere else they link https://brew.sh.
+
 ## [0.4.2] - 2026-11-22
 
 ### Fixed
