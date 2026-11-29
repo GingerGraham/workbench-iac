@@ -4,6 +4,8 @@ All notable changes to `workbench-iac` are documented here.
 
 ## [Unreleased]
 
+## [0.4.3] - 2026-11-29
+
 ### Changed
 
 - **`wb tools install tenv` and `wb tools install tflint` on a Mac without Homebrew now say how to get it.**
