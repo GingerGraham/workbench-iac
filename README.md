@@ -1,97 +1,67 @@
 # workbench-iac
 
-Terraform / OpenTofu / Terragrunt / Ansible aliases and installers for the
-[`workbench`](https://github.com/GingerGraham/workbench-core) ecosystem.
+Installs Terraform, OpenTofu, Terragrunt, TFLint and Ansible from their publishers' signed sources, and gives you one set of short commands for them, so `tfp` means `plan` whether the tool underneath is Terraform or OpenTofu.
 
-An **ecosystem module** (`workbench-core` ARCHITECTURE.md §2) — meaningless
-standalone. Requires `workbench-core` installed first:
+## Why use it
+
+- You want Terraform on a machine without trusting an unchecked download. The installer uses HashiCorp's own repository with a pinned signing key, or checks the release zip against a signature before it unpacks anything.
+- You work on projects that need different Terraform or OpenTofu versions. `wb tools install tenv` gives you a version manager, and says plainly what it checked before it installs anything as root.
+- You use Terraform on one project and OpenTofu on another, and want the same keystrokes for both.
+- You keep secrets in Ansible Vault, and want `ave` and `avd` to find your password file without a prompt for every file.
+
+## Install
+
+Needs [workbench-core](https://github.com/GingerGraham/workbench-core) only. Only the `full` bundle includes it, so most people add it with `wb add`.
 
 ```sh
 wb add iac
 ```
 
-## What this gives you
+New to workbench? Start with [Getting started](https://github.com/GingerGraham/workbench-core/blob/main/docs/guide/getting-started.md).
 
-- `tf*`/`otf*`/`hctf*` aliases (OpenTofu preferred over Terraform when both
-  are installed; `hctf*` always targets Terraform specifically) and `tg*`
-  aliases for Terragrunt. An alias is not defined when your shell already has an alias or function of that name; yours is kept, and `wb status` lists what was left alone.
-- `get-latest-terraform-version`/`get-latest-opentofu-version`.
-- `ansible-vault-decrypt`/`ansible-vault-encrypt` (honour `ansible.cfg`'s
-  `vault_password_file` when present) and `ap`/`avd`/`ave` aliases.
-- Terraform/OpenTofu shell completions.
-- `install-terraform`, `install-tenv`, `install-tflint`, `install-ansible` —
-  run with `wb tools install <name>` (for example `wb tools install tenv`),
-  or `wb tools upgrade <name>` to update one already installed.
+## Quick start
 
-## Soft dependency on workbench-security
+```sh
+wb tools install terraform     # or: wb tools install tenv, for OpenTofu and several versions
+tfi                            # terraform init, or tofu init if OpenTofu is installed
+tfp                            # plan
+tfaa                           # apply -auto-approve
+wb tools install ansible
+ave group_vars/all/secrets.yml # encrypt with ansible-vault
+wb functions                   # everything this module defines
+```
 
-`install-tenv` recommends cosign (`wb tools install cosign`, from
-`workbench-security`) for release-signature verification. It is not a hard
-`core_api:` dependency — the installer checks for cosign with `command -v`.
-`install-terraform` also installs `tflint` (this module).
+## What it does
 
-## What `install-terraform` verifies
+### Terraform, OpenTofu and Terragrunt
 
-`wb tools install terraform` installs terraform from HashiCorp's own signed
-packages. workbench no longer installs or manages tfenv.
+`wb tools install terraform` installs Terraform from HashiCorp's signed packages where there are any, and from a signature-checked zip elsewhere. `wb tools install tenv` installs tenv, which provides OpenTofu and Terragrunt and switches between versions. `wb tools install tflint` installs the linter. The aliases `tf*`, `otf*`, `hctf*` and `tg*` shorten the common commands. See [Terraform, OpenTofu and Terragrunt](docs/terraform.md).
 
-| Host | Route | What is verified |
+### Ansible
+
+`wb tools install ansible` installs Ansible for your system. `ap` runs `ansible-playbook`. `ansible-vault-encrypt` and `ansible-vault-decrypt`, with the aliases `ave` and `avd`, encrypt and decrypt several files at once and read your project's password file. See [Ansible](docs/ansible.md).
+
+## Guides
+
+| Page | Read it when | In the shell |
 |---|---|---|
-| Fedora, RHEL and rebuilds (`dnf`/`yum`) | HashiCorp's rpm repository, written as `/etc/yum.repos.d/workbench-hashicorp.repo` | The package key is pinned (`D55C 0D1A C78A 8D81 26CB 631C FC9C A96A CA02 6560`) and stored locally (`gpgkey=file://`), so dnf checks every package against it and never imports another key. The repository is limited to `terraform` (`includepkgs`). |
-| Debian, Ubuntu and derivatives (`apt`) | HashiCorp's apt repository, `/etc/apt/sources.list.d/workbench-hashicorp.list` | `signed-by=` a keyring holding only the pinned package key, so apt checks the repository's signed metadata against it. |
-| macOS with Homebrew | `brew install hashicorp/tap/terraform` | Homebrew checks the download against the SHA-256 in HashiCorp's tap formula. (homebrew-core's `terraform` is frozen at an old version.) |
-| openSUSE, Arch, other Linux, macOS without Homebrew | The release zip, into `~/.local/bin/terraform` | `terraform_<version>_SHA256SUMS` must carry a good signature (`gpgv`) from the pinned release key (`C874 011F 0AB4 0511 0D02 1055 3436 5D94 72D7 468F`), and the zip must match its line there. Needs `gpg`, `gpgv` and `unzip`. Nothing is installed unless every step passes. |
+| [Terraform, OpenTofu and Terragrunt](docs/terraform.md) | You are installing the tools, choosing between Terraform and tenv, or want to know what an installer trusts. | `wb module docs iac terraform` |
+| [Ansible](docs/ansible.md) | You are installing Ansible, or working with encrypted files. | `wb module docs iac ansible` |
+| [Reference](docs/reference.md) | You want every function, alias, installer, setting and file. | `wb module docs iac reference` |
 
-If HashiCorp's own repository is already configured (`hashicorp.repo`, or a
-source list for `apt.releases.hashicorp.com`), `install-terraform` uses it as
-it is and writes nothing of its own.
+## Works with
 
-**tenv is the alternative** (`wb tools install tenv`), for switching between
-terraform and OpenTofu versions. If tenv is already installed,
-`install-terraform` warns and points you at `tenv tf install` instead:
-installing both means two programs provide `terraform`, and the one earlier
-on your `PATH` runs. On the release-zip route it stops rather than overwrite
-tenv's own `terraform` proxy in `~/.local/bin`. If you still have tfenv in
-`~/.tfenv`, it warns the same way and points you at `tfenv install`: its
-shim shadows this install while `~/.tfenv/bin` is on `PATH`. Remove
-`~/.tfenv` to switch. workbench never touches it.
+- [workbench-security](https://github.com/GingerGraham/workbench-security): `wb tools install cosign` installs [cosign](https://github.com/GingerGraham/workbench-security/blob/main/docs/scanners.md#cosign), which `wb tools install tenv` uses to check signatures. Without it, tenv installs from a checked tarball and warns.
+- [workbench-devtools](https://github.com/GingerGraham/workbench-devtools): it no longer manages tfenv. Terraform tooling comes from this module.
+- [workbench-distro](https://github.com/GingerGraham/workbench-distro): on macOS, `wb tools install brew` installs [Homebrew](https://github.com/GingerGraham/workbench-distro/blob/main/docs/homebrew.md), which several installers here use.
 
-## What `install-tenv` verifies
+## Requirements
 
-Release assets are always checked against their own line in the release's
-`*_checksums.txt`. With cosign present and the release carrying signature
-assets, the checksums file and the asset are also verified with cosign
-(keyless, pinned to tenv's release identity). A cosign verification that
-fails always stops the install.
+- Linux or macOS.
+- `sudo`, or `run0` where `sudo` is not available to you, for installers that add system packages. The zip and tarball routes and TFLint's Linux route need no root.
+- `curl` for the installers. The Terraform zip route also needs `gpg`, `gpgv` and `unzip`, and TFLint needs `unzip`.
+- `~/.local/bin` on your `PATH` for anything installed there.
 
-**Packages are installed as root only once cosign has verified them.** A
-local package handed to the package manager is not signature-checked
-against a trusted key:
+## Working on this module
 
-| Path | Package-manager signature check of a local file |
-|---|---|
-| Fedora/RHEL (`dnf`, `yum`) `.rpm` | **None by default** — `localpkg_gpgcheck` defaults to `0`, and `gpgcheck` only covers repository packages |
-| openSUSE (`zypper`) `.rpm` | Rejects an unsigned or untrusted local RPM, so `--allow-unsigned-rpm` is needed after cosign verification |
-| Debian/Ubuntu (`apt`/`dpkg`) `.deb` | None for a local file |
-
-So without cosign, `install-tenv` on those distros does not install the
-`.rpm`/`.deb`. It installs the release tarball into `~/.local/bin` instead —
-no root, SHA-256 checked, not signature-verified — and warns, saying to run
-`wb tools install cosign` and then `wb tools install tenv` again for the
-signed package. `~/.local/bin` needs to be on your `PATH`.
-
-Set `TENV_INSTALL_REQUIRE_COSIGN=true` to refuse anything cosign hasn't
-verified, on every distro: no tarball fallback, and missing cosign or
-missing signature assets is an error.
-
-The Arch (`pacman -U`) and generic tarball paths are verified by the
-checksums file, plus cosign when it is installed. The tarball is the one
-for this machine's architecture (`x86_64` or `arm64`).
-
-No tenv package-signing key is pinned by this module, so there is no
-`rpm -K`/`--checksig` step.
-
-## Requires
-
-Nothing at install time — each tool is installed on demand with
-`wb tools install <name>`.
+See [CONTRIBUTING.md](CONTRIBUTING.md), [CHANGELOG.md](CHANGELOG.md) and [SECURITY.md](SECURITY.md).
